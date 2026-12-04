@@ -23,6 +23,7 @@ import javax.swing.SwingConstants;
 import ClasesBase.Evento;
 import ClasesBase.TipoEvento;
 import ClasesBase.Venue;
+import jdbc.GestorBD;
 
 public class VentanaModificarEvento extends JFrame{
 	
@@ -129,18 +130,32 @@ public class VentanaModificarEvento extends JFrame{
 				        try {
 				            LocalDate fechaNueva = LocalDate.parse(fecha);
 
-				            // Modificar el evento
-				            evento.setNombre(nombre);
-				            evento.setFecha(fechaNueva);
-				            evento.setTipo(tipo);
-				            evento.setVenue(recinto);
+				         // Crear un evento con los datos modificados
+				            Evento eventoModificado = new Evento(
+				                    evento.getId(),
+				                    nombre,
+				                    fechaNueva,
+				                    tipo,
+				                    recinto
+				            );
 
-				            // Actualizar la tabla
-				            modelo.fireTableDataChanged();
+				            // Guardar los cambios en SQLite
+				            if (GestorBD.modificarEvento(eventoModificado)) {
 
-				            JOptionPane.showMessageDialog(null, "Evento modificado correctamente");
+				                // Actualizar el evento de la tabla
+				                evento.setNombre(nombre);
+				                evento.setFecha(fechaNueva);
+				                evento.setTipo(tipo);
+				                evento.setVenue(recinto);
+				                modelo.fireTableDataChanged();
+				                JOptionPane.showMessageDialog(null, "Evento modificado correctamente");
+				                dispose();
 
-				            dispose();
+				            } else {
+
+				                JOptionPane.showMessageDialog(null, "No se ha podido modificar el evento");
+
+				            }
 
 				        } catch (DateTimeParseException ex) {
 				            JOptionPane.showMessageDialog(null, "La fecha debe tener el formato AAAA-MM-DD");

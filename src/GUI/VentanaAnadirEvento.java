@@ -22,6 +22,7 @@ import javax.swing.SwingConstants;
 import ClasesBase.Evento;
 import ClasesBase.TipoEvento;
 import ClasesBase.Venue;
+import jdbc.GestorBD;
 
 public class VentanaAnadirEvento extends JFrame{
 		public VentanaAnadirEvento(ArrayList<Evento> eventos, ModeloTablaEventos modelo) {
@@ -131,11 +132,16 @@ public class VentanaAnadirEvento extends JFrame{
 
 			            Evento nuevoEvento = new Evento(id, nombre, fechaEvento, tipo, recinto);
 
-			            eventos.add(nuevoEvento);
-			            modelo.fireTableDataChanged();
-
-			            JOptionPane.showMessageDialog(null, "Evento añadido correctamente");
-			            dispose();
+			            
+			            GestorBD.insertarEvento(nuevoEvento);
+			            if (GestorBD.insertarEvento(nuevoEvento)) {
+			                eventos.add(nuevoEvento);
+			                modelo.fireTableDataChanged();
+			                JOptionPane.showMessageDialog(null, "Evento añadido correctamente");
+			                dispose();
+			            } else {
+			                JOptionPane.showMessageDialog(null, "No se ha podido guardar el evento");
+			            }
 
 			        } catch (Exception ex) {
 			            JOptionPane.showMessageDialog(null, "La fecha debe tener el formato AAAA-MM-DD");

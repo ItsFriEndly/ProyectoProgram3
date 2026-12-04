@@ -17,6 +17,7 @@ import javax.swing.SwingConstants;
 
 import ClasesBase.Evento;
 import Datos.DatosPrueba;
+import jdbc.GestorBD;
 
 public class GestionEventos extends JFrame{
 	
@@ -48,7 +49,7 @@ public class GestionEventos extends JFrame{
         
         
         // Cargar los eventos
-        ArrayList<Evento> eventos = DatosPrueba.cargarEventos();
+        ArrayList<Evento> eventos = GestorBD.obtenerEventos();
 
         // Crear la tabla
         ModeloTablaEventos modelo = new ModeloTablaEventos(eventos);
@@ -78,11 +79,15 @@ public class GestionEventos extends JFrame{
 			     int respuesta = JOptionPane.showConfirmDialog(null, "¿Quieres eliminar este evento?", "Confirmar eliminación", JOptionPane.YES_NO_OPTION);
 
 			     if (respuesta == JOptionPane.YES_OPTION) {
-			         eventos.remove(fila);
-			         modelo.fireTableDataChanged();
-			         JOptionPane.showMessageDialog(null, "Evento eliminado correctamente");
-			     }
-				
+			    	    Evento eventoSeleccionado = eventos.get(fila);
+			    	    if (GestorBD.eliminarEvento(eventoSeleccionado.getId())) {
+			    	        eventos.remove(fila);
+			    	        modelo.fireTableDataChanged();
+			    	        JOptionPane.showMessageDialog(null, "Evento eliminado correctamente");
+			    	    } else {
+			    	        JOptionPane.showMessageDialog(null, "No se ha podido eliminar el evento");
+			    	    }
+			    	}
 			}
 		});
         
