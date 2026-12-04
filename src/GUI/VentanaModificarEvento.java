@@ -73,17 +73,11 @@ public class VentanaModificarEvento extends JFrame{
 	        
 	        // Recinto
 	        panelDatos.add(new JLabel("Recinto:"));
+	        ArrayList<Venue> venues = GestorBD.obtenerVenues();
 	        JComboBox<String> comboRecinto = new JComboBox<>();
-	        comboRecinto.addItem("Bilbao Arena");
-	        comboRecinto.addItem("San Mames");
-	        comboRecinto.addItem("BEC");
-	        comboRecinto.addItem("WiZink Center");
-	        comboRecinto.addItem("Anoeta");
-	        comboRecinto.addItem("Kursaal");
-	        comboRecinto.addItem("Mendizorrotza");
-	        comboRecinto.addItem("Palacio Euskalduna");
-	        comboRecinto.addItem("Buesa Arena");
-	        comboRecinto.addItem("Kobetamendi");
+	        for (Venue venue : venues) {
+	            comboRecinto.addItem(venue.getNombre());
+	        }
 
 	        // Selecciona el recinto actual del evento
 	        comboRecinto.setSelectedItem(evento.getVenue().getNombre());
@@ -115,9 +109,9 @@ public class VentanaModificarEvento extends JFrame{
 				        // Buscar el recinto seleccionado
 				        Venue recinto = null;
 
-				        for (Evento ev : eventos) {
-				            if (ev.getVenue().getNombre().equals(nombreRecinto)) {
-				                recinto = ev.getVenue();
+				        for (Venue venue : venues) {
+				            if (venue.getNombre().equals(nombreRecinto)) {
+				                recinto = venue;
 				                break;
 				            }
 				        }

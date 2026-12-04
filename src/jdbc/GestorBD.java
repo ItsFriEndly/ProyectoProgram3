@@ -12,26 +12,14 @@ import java.util.ArrayList;
 import ClasesBase.Evento;
 import ClasesBase.TipoEvento;
 import ClasesBase.Venue;
+import Datos.DatosPrueba;
 
 public class GestorBD {
 	
 	private static final String SQLITE_FILE = "resources/db/geticket.db";
     private static final String CONNECTION_STRING = "jdbc:sqlite:" + SQLITE_FILE;
     
-    
-    public static void probarConexion() {
 
-        try {
-            Connection con = DriverManager.getConnection(CONNECTION_STRING);
-
-            System.out.println("Conexion con SQLite correcta");
-
-            con.close();
-
-        } catch (SQLException e) {
-            e.printStackTrace();
-        }
-    }
     
     // Tabla venue
     public static void crearTablaVenue() {
@@ -116,6 +104,39 @@ public class GestorBD {
         }
     }
     
+    // Cargamos los recintos
+    // Generados con IA
+    public static void cargarVenuesPrueba() {
+        Venue[] venues = {
+            new Venue("V001", "Bilbao Arena", 10000),
+            new Venue("V002", "San Mames", 53000),
+            new Venue("V003", "BEC", 18000),
+            new Venue("V004", "WiZink Center", 17000),
+            new Venue("V005", "Anoeta", 39000),
+            new Venue("V006", "Kursaal", 1800),
+            new Venue("V007", "Mendizorrotza", 19000),
+            new Venue("V008", "Palacio Euskalduna", 2100),
+            new Venue("V009", "Buesa Arena", 15000),
+            new Venue("V010", "Kobetamendi", 40000)
+        };
+        for (Venue venue : venues) {
+            insertarVenue(venue);
+        }
+    }
+    
+    
+    // Cargar eventos
+    // Generado con IA
+    public static void cargarEventosPrueba() {
+        ArrayList<Evento> eventos = DatosPrueba.cargarEventos();
+        for (Evento evento : eventos) {
+            insertarEvento(evento);
+        }
+    }
+    
+    
+    
+    
     // Obtener los eventos
     public static ArrayList<Evento> obtenerEventos() {
 
@@ -151,6 +172,29 @@ public class GestorBD {
         }
 
         return eventos;
+    }
+    
+    // Obtener recintos
+    public static ArrayList<Venue> obtenerVenues() {
+        ArrayList<Venue> venues = new ArrayList<Venue>();
+        String sql = "SELECT * FROM Venue";
+        try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
+             Statement stmt = con.createStatement();
+             ResultSet rs = stmt.executeQuery(sql)) {
+             while (rs.next()) {
+            	 Venue venue = new Venue(
+            			 rs.getString("id"),
+            			 rs.getString("nombre"),
+            			 rs.getInt("aforo")
+                );
+            	 venues.add(venue);
+            }
+
+        } catch (SQLException e) {
+            System.err.println(e.getMessage());
+        }
+
+        return venues;
     }
     
     
@@ -193,16 +237,9 @@ public class GestorBD {
     
     
     
-    
-    
     public static void main(String[] args) {
-        probarConexion();
         crearTablaVenue();
         crearTablaEvento();
-        ArrayList<Evento> eventos = obtenerEventos();
-        for (Evento evento : eventos) {
-            System.out.println(evento.getNombre());
-        }
     }
     
     
