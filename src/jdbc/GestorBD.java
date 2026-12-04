@@ -1,5 +1,8 @@
 package jdbc;
 
+import java.security.GeneralSecurityException;
+import java.security.MessageDigest;
+import java.security.SecureRandom;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.PreparedStatement;
@@ -8,9 +11,16 @@ import java.sql.SQLException;
 import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Base64;
+import java.util.UUID;
+
+import javax.crypto.SecretKeyFactory;
+import javax.crypto.spec.PBEKeySpec;
 
 import ClasesBase.Evento;
 import ClasesBase.TipoEvento;
+import ClasesBase.TipoUsuario;
+import ClasesBase.Usuario;
 import ClasesBase.Venue;
 import Datos.DatosPrueba;
 
@@ -21,7 +31,7 @@ public class GestorBD {
     
 
     
-    // Tabla venue
+    // Crear tabla venue
     public static void crearTablaVenue() {
 
         String sql = "CREATE TABLE IF NOT EXISTS Venue ("
@@ -40,7 +50,7 @@ public class GestorBD {
     
     
    
-    // Tabla evento
+    // Crear tabla evento
     public static void crearTablaEvento() {
 
         String sql = "CREATE TABLE IF NOT EXISTS Evento ("
@@ -60,6 +70,30 @@ public class GestorBD {
             System.err.println(e.getMessage());
         }
     }
+    
+    
+    // Crear tabla usuario
+    public static void crearTablaUsuario() {
+
+        String sql = "CREATE TABLE IF NOT EXISTS Usuario ("
+                + "id TEXT PRIMARY KEY, "
+                + "nombre TEXT NOT NULL, "
+                + "email TEXT NOT NULL UNIQUE, "
+                + "contrasena TEXT NOT NULL, "
+                + "tipo TEXT NOT NULL"
+                + ")";
+
+        try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
+             Statement stmt = con.createStatement()) {
+            stmt.execute(sql);
+            System.out.println("Tabla Usuario creada correctamente");
+
+        } catch (SQLException e) {
+            System.err.println(e.getMessage());
+        }
+    }
+    
+    
     
     
     // Insertamos recientos en la tabla
@@ -126,14 +160,12 @@ public class GestorBD {
     
     
     // Cargar eventos
-    // Generado con IA
     public static void cargarEventosPrueba() {
         ArrayList<Evento> eventos = DatosPrueba.cargarEventos();
         for (Evento evento : eventos) {
             insertarEvento(evento);
         }
     }
-    
     
     
     
@@ -235,11 +267,126 @@ public class GestorBD {
         }
     }
     
+    // Ayudado con IA
+    // Guardar las contraseñas en SQLite
+    public static String generarHash(char[] contrasena) {
+
+        try {
+            byte[] salt = new byte[16];
+
+            SecureRandom random = new SecureRandom();
+            random.nextBytes(salt);
+
+            PBEKeySpec spec = new PBEKeySpec(contrasena, salt, 120000, 256);
+
+            SecretKeyFactory factory =SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
+
+            byte[] hash = factory.generateSecret(spec).getEncoded();
+
+            spec.clearPassword();
+
+            return Base64.getEncoder().encodeToString(salt) + ":" + Base64.getEncoder().encodeToString(hash);
+
+        } catch (GeneralSecurityException e) {
+            System.err.println(e.getMessage());
+            return null;
+        }
+    }
+    
+    
+    // Ayudado con IA
+    // Comprueba si la contraseña es la misma que la registrada
+    public static boolean comprobarContrasena(char[] contrasena, String hashGuardado) {
+        try {
+            String[] partes = hashGuardado.split(":");
+            if (partes.length != 2) {
+                return false;
+            }
+            byte[] salt = Base64.getDecoder().decode(partes[0]);
+            byte[] hashOriginal = Base64.getDecoder().decode(partes[1]);
+            PBEKeySpec spec = new PBEKeySpec(contrasena, salt, 120000, 256);
+            SecretKeyFactory factory = SecretKeyFactory.getInstance("PBKDF2WithHmacSHA256");
+            byte[] hashNuevo = factory.generateSecret(spec).getEncoded();
+            spec.clearPassword();
+            return MessageDigest.isEqual(hashOriginal, hashNuevo);
+
+        } catch (GeneralSecurityException | IllegalArgumentException e) {
+            System.err.println(e.getMessage());
+            return false;
+        }
+    }
+    
+    
+    
+    // Registrar Usuario
+    public static boolean registrarUsuario(String nombre, String email, String hash) {
+
+        String sql = "INSERT INTO Usuario (id, nombre, email, contrasena, tipo) "  + "VALUES (?, ?, ?, ?, ?)";
+
+        try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
+             PreparedStatement pstmt = con.prepareStatement(sql)) {
+            pstmt.setString(1, UUID.randomUUID().toString());
+            pstmt.setString(2, nombre);
+            pstmt.setString(3, email);
+            pstmt.setString(4, hash);
+            pstmt.setString(5, "COMPRADOR");
+            int filas = pstmt.executeUpdate();
+            return filas > 0;
+
+        } catch (SQLException e) {
+            System.err.println(e.getMessage());
+            return false;
+        }
+    }
+    
+    
+    // Iniciar Sesion
+    public static Usuario iniciarSesion(String email, char[] contrasena) {
+
+        String sql = "SELECT * FROM Usuario WHERE email = ?";
+
+        try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
+             PreparedStatement pstmt = con.prepareStatement(sql)) {
+
+            pstmt.setString(1, email);
+
+            try (ResultSet rs = pstmt.executeQuery()) {
+
+                if (rs.next()) {
+
+                    String hashGuardado = rs.getString("contrasena");
+
+                    if (comprobarContrasena(contrasena, hashGuardado)) {
+
+                        Usuario usuario = new Usuario(
+                                rs.getString("id"),
+                                rs.getString("nombre"),
+                                rs.getString("email"),
+                                hashGuardado,
+                                TipoUsuario.valueOf(rs.getString("tipo"))
+                        );
+
+                        return usuario;
+                    }
+                }
+            }
+
+        } catch (SQLException e) {
+            System.err.println(e.getMessage());
+        }
+
+        return null;
+    }
+    
+    
+    
     
     
     public static void main(String[] args) {
         crearTablaVenue();
         crearTablaEvento();
+        crearTablaUsuario();
+  
     }
     
     

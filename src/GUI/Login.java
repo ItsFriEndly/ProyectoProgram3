@@ -8,6 +8,7 @@ import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.util.Arrays;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
@@ -21,6 +22,7 @@ import javax.swing.SwingConstants;
 
 import ClasesBase.TipoUsuario;
 import ClasesBase.Usuario;
+import jdbc.GestorBD;
 
 public class Login extends JFrame{
 	
@@ -57,32 +59,37 @@ public class Login extends JFrame{
 		
 		
 		JPanel panelBoton = new JPanel(new FlowLayout());
-		Usuario comprador = new Usuario("1", "Comprador", "comprador@gmail.com", "1234", TipoUsuario.COMPRADOR);
-		Usuario administrador = new Usuario("2", "Administrador", "admin@gmail.com", "1234", TipoUsuario.ADMINISTRADOR);
 		JButton botonLogin = new JButton("INICIAR SESION");
 		botonLogin.addActionListener(new ActionListener() {
 			
 			@Override
 			public void actionPerformed(ActionEvent e) {
-			    String email = correo.getText();
-			    String password = new String(contrasena.getPassword());
-
-			    if (email.equals(comprador.getEmail()) && password.equals(comprador.getContrasena())) {
-			        GUI.inicializar();
-			        dispose();
-
-			    } else if (email.equals(administrador.getEmail()) && password.equals(administrador.getContrasena())) {
-			    	new GestionEventos();
-			    	dispose();
-
-			    } else {
-			        JOptionPane.showMessageDialog(null, "Correo o contraseña incorrectos");
-
+				 String email = correo.getText().trim();
+			        char[] password = contrasena.getPassword();
+			        if (email.isEmpty() || password.length == 0) {
+			            JOptionPane.showMessageDialog(null, "Introduce correo y contraseña");
+			            Arrays.fill(password, '\0');
+			            return;
+			        }
+			        // Buscar al usuario en SQLite
+			        Usuario usuario = GestorBD.iniciarSesion(email, password);
+			        Arrays.fill(password, '\0');
+			        if (usuario == null) {
+			            JOptionPane.showMessageDialog(null, "Correo o contraseña incorrectos");
+			        } else if (usuario.getTipo() == TipoUsuario.COMPRADOR) {
+			            GUI.inicializar();
+			            dispose();
+			        } else if (usuario.getTipo() == TipoUsuario.ADMINISTRADOR) {
+			            new GestionEventos();
+			            dispose();
+			        }
 			    }
-			}
 		});
 		panelBoton.add(botonLogin);
 		JButton botonRegistro = new JButton("REGISTRARSE");
+		botonRegistro.addActionListener(e -> {
+		    new VentanaRegistro();
+		});
 		panelBoton.add(botonRegistro);
 		panelPrincipal.add(panelBoton, BorderLayout.SOUTH);
 		
