@@ -22,14 +22,17 @@ import javax.swing.BorderFactory;
 import javax.swing.BoxLayout;
 import javax.swing.JButton;
 import javax.swing.JComboBox;
+import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JProgressBar;
 import javax.swing.JScrollPane;
 import javax.swing.JTable;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
 import javax.swing.table.DefaultTableModel;
 
@@ -170,16 +173,54 @@ public class GUI {
 				}
 				String nombreEvento = campoEvento.getText();
 				TipoEntrada tipoSeleccionado = (TipoEntrada) tipo.getSelectedItem();
-
-				JOptionPane.showMessageDialog(frame,
-				        "Compra realizada correctamente\n"
-				        + "Evento: " + nombreEvento + "\n"
-				        + "Email: " + correo + "\n"
-				        + "Telefono: " + telefono + "\n"
-				        + "Tipo de entrada: " + tipoSeleccionado);
 				
+				JProgressBar barraProgreso = new JProgressBar(0, 100);
+				barraProgreso.setStringPainted(true);
 				
+				Object[] contenido = {
+			            "Procesando compra, por favor espera...",
+			            barraProgreso
+			    };
 				
+				JOptionPane optionPane = new JOptionPane(
+			            contenido,
+			            JOptionPane.INFORMATION_MESSAGE,
+			            JOptionPane.DEFAULT_OPTION,
+			            null,
+			            new Object[]{},
+			            null
+			    );
+				
+				JDialog dialogoCarga = optionPane.createDialog(frame, "Procesando");
+				dialogoCarga.setDefaultCloseOperation(JDialog.DO_NOTHING_ON_CLOSE);
+				
+				Thread t = new Thread(() -> {
+				    try {
+				        for (int i = 0; i <= 100; i += 5) {
+				            Thread.sleep(100); // Simula el tiempo de procesamiento (2 seg en total)
+				            final int progreso = i;
+				            
+				            // Actualizar la barra de forma segura en el hilo gráfico de Swing
+				            SwingUtilities.invokeLater(() -> barraProgreso.setValue(progreso));
+				        }
+				    } catch (InterruptedException ex) {
+				        ex.printStackTrace();
+				    }
+				
+					SwingUtilities.invokeLater(() -> {
+						dialogoCarga.dispose(); // Cierra la ventana con la barra
+				
+						JOptionPane.showMessageDialog(frame,
+								"Compra realizada correctamente\n"
+										+ "Evento: " + nombreEvento + "\n"
+										+ "Email: " + correo + "\n"
+										+ "Telefono: " + telefono + "\n"
+										+ "Tipo de entrada: " + tipoSeleccionado);
+					});
+				});
+				
+				t.start();
+				dialogoCarga.setVisible(true);
 			}
 		});
 		
