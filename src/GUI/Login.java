@@ -8,15 +8,21 @@ import java.awt.GridBagLayout;
 import java.awt.GridLayout;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.util.Arrays;
 
 import javax.swing.BorderFactory;
 import javax.swing.JButton;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
+import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JPasswordField;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
+
+import ClasesBase.TipoUsuario;
+import ClasesBase.Usuario;
+import jdbc.GestorBD;
 
 public class Login extends JFrame{
 	
@@ -58,13 +64,32 @@ public class Login extends JFrame{
 			
 			@Override
 			public void actionPerformed(ActionEvent e) {
-				GUI.inicializar();
-				dispose();
-				
-			}
+				 String email = correo.getText().trim();
+			        char[] password = contrasena.getPassword();
+			        if (email.isEmpty() || password.length == 0) {
+			            JOptionPane.showMessageDialog(null, "Introduce correo y contraseña");
+			            Arrays.fill(password, '\0');
+			            return;
+			        }
+			        // Buscar al usuario en SQLite
+			        Usuario usuario = GestorBD.iniciarSesion(email, password);
+			        Arrays.fill(password, '\0');
+			        if (usuario == null) {
+			            JOptionPane.showMessageDialog(null, "Correo o contraseña incorrectos");
+			        } else if (usuario.getTipo() == TipoUsuario.COMPRADOR) {
+			            GUI.inicializar();
+			            dispose();
+			        } else if (usuario.getTipo() == TipoUsuario.ADMINISTRADOR) {
+			            new GestionEventos();
+			            dispose();
+			        }
+			    }
 		});
 		panelBoton.add(botonLogin);
 		JButton botonRegistro = new JButton("REGISTRARSE");
+		botonRegistro.addActionListener(e -> {
+		    new VentanaRegistro();
+		});
 		panelBoton.add(botonRegistro);
 		panelPrincipal.add(panelBoton, BorderLayout.SOUTH);
 		
