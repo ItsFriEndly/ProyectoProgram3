@@ -41,6 +41,7 @@ import ClasesBase.TipoEntrada;
 import ClasesBase.Usuario;
 import ClasesBase.Venue;
 import Datos.DatosPrueba;
+import jdbc.GestorBD;
 
 public class GUI {
 	
@@ -83,11 +84,23 @@ public class GUI {
 		});
 		botonCuenta.setBackground(Color.WHITE);
 		botonCuenta.setForeground(Color.BLACK);
+		JButton botonCerrarSesion = new JButton("Cerrar sesión");
+		botonCerrarSesion.addActionListener(new ActionListener() {
+
+		    @Override
+		    public void actionPerformed(ActionEvent e) {
+
+		        frame.dispose();
+		        new Login();
+
+		    }
+		});
 		GridBagConstraints gbc = new GridBagConstraints();
 		gbc.gridx = 0;
 		gbc.insets = new Insets(20, 20, 20, 20);
 		toolPanel.add(botonEventos, gbc);
 		toolPanel.add(botonCuenta, gbc);
+		toolPanel.add(botonCerrarSesion, gbc);
 		
 		// Panel Centro
 		JPanel centerPanel = new JPanel(new BorderLayout());
@@ -98,7 +111,7 @@ public class GUI {
 		JLabel tituloEventos = new JLabel("EVENTOS DISPONIBLES");
 		tituloEventos.setHorizontalAlignment(SwingConstants.CENTER);
 		centerPanel.add(tituloEventos, BorderLayout.NORTH);
-		ArrayList<Evento> listaEventos = DatosPrueba.cargarEventos();
+		ArrayList<Evento> listaEventos = GestorBD.obtenerEventos();
 		ModeloTablaEventos modeloTabla = new ModeloTablaEventos(listaEventos);
 		JTable tablaEventos = new JTable(modeloTabla);
 		tablaEventos.getColumnModel().getColumn(0).setPreferredWidth(45);

@@ -40,10 +40,14 @@ public class GestionEventos extends JFrame{
         JButton botonAnadir = new JButton("AÑADIR");
         JButton botonModificar = new JButton("MODIFICAR");
         JButton botonEliminar = new JButton("ELIMINAR");
+        JButton botonEstadisticas = new JButton("ESTADÍSTICAS");
+        JButton botonCerrarSesion = new JButton("CERRAR SESION");
 
         panelBotones.add(botonAnadir);
         panelBotones.add(botonModificar);
         panelBotones.add(botonEliminar);
+        panelBotones.add(botonEstadisticas);
+        panelBotones.add(botonCerrarSesion);
 
         add(panelBotones, BorderLayout.SOUTH);
         
@@ -54,6 +58,17 @@ public class GestionEventos extends JFrame{
         // Crear la tabla
         ModeloTablaEventos modelo = new ModeloTablaEventos(eventos);
         JTable tablaEventos = new JTable(modelo);
+        
+        
+        // Boton estadisticas
+        botonEstadisticas.addActionListener(new ActionListener() {
+
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                new EstadisticasVentas();
+            }
+        });
+        
         
         // Boton anadir
         botonAnadir.addActionListener(new ActionListener() {
@@ -107,6 +122,18 @@ public class GestionEventos extends JFrame{
 				
 			}
 		});
+        
+
+        botonCerrarSesion.addActionListener(new ActionListener() {
+
+            @Override
+            public void actionPerformed(ActionEvent e) {
+
+                dispose();
+                new Login();
+
+            }
+        });
 
         // Añadir la barra de desplazamiento
         JScrollPane scroll = new JScrollPane(tablaEventos);
