@@ -38,6 +38,7 @@ import javax.swing.table.DefaultTableModel;
 
 import ClasesBase.Evento;
 import ClasesBase.TipoEntrada;
+import ClasesBase.Usuario;
 import ClasesBase.Venue;
 import Datos.DatosPrueba;
 
@@ -45,10 +46,10 @@ public class GUI {
 	
 	public static void main(String[] args) {
 		
-		inicializar();
+		new Login();
 	}
 	
-	public static void inicializar() {
+	public static void inicializar(Usuario usuario) {
 		
 		// Ventana
 		JFrame frame = new JFrame();
@@ -66,13 +67,20 @@ public class GUI {
 		toolPanel.setBackground(new Color(24, 43, 73));
 		toolPanel.setOpaque(true);
 		toolPanel.setBorder(BorderFactory.createLineBorder(new Color(53, 79, 114), 3));
-		toolPanel.setPreferredSize(new Dimension(125, 0));
+		toolPanel.setPreferredSize(new Dimension(150, 0));
 		mainContentPanel.add(toolPanel, BorderLayout.WEST);
 		
 		JButton botonEventos = new JButton("Eventos");
 		botonEventos.setBackground(Color.WHITE);
 		botonEventos.setForeground(Color.BLACK);
 		JButton botonCuenta = new JButton("Cuenta");
+		botonCuenta.addActionListener(new ActionListener() {
+
+		    @Override
+		    public void actionPerformed(ActionEvent e) {
+		        new MisCompras(usuario);
+		    }
+		});
 		botonCuenta.setBackground(Color.WHITE);
 		botonCuenta.setForeground(Color.BLACK);
 		GridBagConstraints gbc = new GridBagConstraints();
@@ -102,131 +110,30 @@ public class GUI {
 		tablaEventos.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
 		JScrollPane scrollTabla = new JScrollPane(tablaEventos);
 		centerPanel.add(scrollTabla, BorderLayout.CENTER);
+		
+		
+		// Panel inferior con boton Comprar
+		JPanel panelBotones = new JPanel();
+		JButton botonComprar = new JButton("COMPRAR ENTRADAS");
+		panelBotones.add(botonComprar);
 
+		mainContentPanel.add(panelBotones, BorderLayout.SOUTH);
 		
-		// Barra Lateral Derecha
-		JPanel ticketPanel = new JPanel();
-		ticketPanel.setLayout(new GridLayout(2, 1, 0, 0));
-		ticketPanel.setOpaque(true);
-		ticketPanel.setBackground(Color.GRAY);
-		ticketPanel.setPreferredSize(new Dimension(350, 500));
-		
-		JPanel panelDatos = new JPanel(new GridLayout(4, 2, 25, 25));
-		panelDatos.setOpaque(true);
-		panelDatos.setBorder(new EmptyBorder(25, 25, 25, 25));
-		// Evento seleccionado
-		panelDatos.add(new JLabel("Evento:"));
-		JTextField campoEvento = new JTextField();
-		campoEvento.setEditable(false);
-		panelDatos.add(campoEvento);
-		panelDatos.add(new JLabel("Email:"));
-		JTextField email = new JTextField();
-		panelDatos.add(email);
-		panelDatos.add(new JLabel("Telefono:"));
-		JTextField tlf = new JTextField();
-		panelDatos.add(tlf);
-		// Comprobar telefono
-		tlf.addKeyListener(new KeyAdapter() {
+		botonComprar.addActionListener(new ActionListener() {
 
 		    @Override
-		    public void keyTyped(KeyEvent e) {
-		        char caracter = e.getKeyChar();
-		        if (!Character.isDigit(caracter) && !Character.isISOControl(caracter)) {
-		            e.consume();
+		    public void actionPerformed(ActionEvent e) {
+
+		        int fila = tablaEventos.getSelectedRow();
+		        if (fila == -1) {
+		            JOptionPane.showMessageDialog(frame, "Selecciona un evento primero");
+		            return;
 		        }
+		        int filaModelo = tablaEventos.convertRowIndexToModel(fila);
+		        Evento eventoSeleccionado = listaEventos.get(filaModelo);
+		        new VentanaCompra(eventoSeleccionado, usuario);
 		    }
 		});
-		panelDatos.add(new JLabel("Tipo Entrada:"));
-		JComboBox<TipoEntrada> tipo = new JComboBox<TipoEntrada>(TipoEntrada.values());
-		panelDatos.add(tipo);
-		
-		JPanel panelBoton = new JPanel();
-		panelBoton.setOpaque(true);
-		JButton botonComprar = new JButton("Comprar");
-		panelBoton.add(botonComprar);
-		botonComprar.addActionListener(new ActionListener() {
-			
-			@Override
-			public void actionPerformed(ActionEvent e) {
-				// Comprobar seleccion
-				if (tablaEventos.getSelectedRow() == -1) {
-				    JOptionPane.showMessageDialog(frame, "Selecciona un evento primero");
-				    return;
-				}
-				// Comprobar correo
-				if (email.getText().isEmpty() || tlf.getText().isEmpty()) {
-				    JOptionPane.showMessageDialog(frame, "Introduce el email y el telefono");
-				    return;
-				}
-				String correo = email.getText();
-
-				if (!correo.contains("@") || !correo.contains(".")) {
-				    JOptionPane.showMessageDialog(frame, "Introduce un email valido");
-				    return;
-				}
-				// Comprobar telefono
-				String telefono = tlf.getText();
-
-				if (!telefono.matches("[0-9]{9}")) {
-				    JOptionPane.showMessageDialog(frame, "El telefono debe tener 9 numeros");
-				    return;
-				}
-				String nombreEvento = campoEvento.getText();
-				TipoEntrada tipoSeleccionado = (TipoEntrada) tipo.getSelectedItem();
-				
-				JProgressBar barraProgreso = new JProgressBar(0, 100);
-				barraProgreso.setStringPainted(true);
-				
-				Object[] contenido = {
-			            "Procesando compra, por favor espera...",
-			            barraProgreso
-			    };
-				
-				JOptionPane optionPane = new JOptionPane(
-			            contenido,
-			            JOptionPane.INFORMATION_MESSAGE,
-			            JOptionPane.DEFAULT_OPTION,
-			            null,
-			            new Object[]{},
-			            null
-			    );
-				
-				JDialog dialogoCarga = optionPane.createDialog(frame, "Procesando");
-				dialogoCarga.setDefaultCloseOperation(JDialog.DO_NOTHING_ON_CLOSE);
-				
-				Thread t = new Thread(() -> {
-				    try {
-				        for (int i = 0; i <= 100; i += 5) {
-				            Thread.sleep(100); // Simula el tiempo de procesamiento (2 seg en total)
-				            final int progreso = i;
-				            
-				            // Actualizar la barra de forma segura en el hilo gráfico de Swing
-				            SwingUtilities.invokeLater(() -> barraProgreso.setValue(progreso));
-				        }
-				    } catch (InterruptedException ex) {
-				        ex.printStackTrace();
-				    }
-				
-					SwingUtilities.invokeLater(() -> {
-						dialogoCarga.dispose(); // Cierra la ventana con la barra
-				
-						JOptionPane.showMessageDialog(frame,
-								"Compra realizada correctamente\n"
-										+ "Evento: " + nombreEvento + "\n"
-										+ "Email: " + correo + "\n"
-										+ "Telefono: " + telefono + "\n"
-										+ "Tipo de entrada: " + tipoSeleccionado);
-					});
-				});
-				
-				t.start();
-				dialogoCarga.setVisible(true);
-			}
-		});
-		
-		ticketPanel.add(panelDatos);
-		ticketPanel.add(panelBoton);
-		mainContentPanel.add(ticketPanel, BorderLayout.EAST);
 		
 		
 		
@@ -261,8 +168,9 @@ public class GUI {
 				
 				int fila = tablaEventos.getSelectedRow();
 		        if (fila != -1) {
-		            Evento eventoSeleccionado = listaEventos.get(fila);
-		            campoEvento.setText(eventoSeleccionado.getNombre());
+		        	int filaModelo = tablaEventos.convertRowIndexToModel(fila);
+		        	Evento eventoSeleccionado = listaEventos.get(filaModelo);
+		        	System.out.println("Evento seleccionado: " + eventoSeleccionado.getNombre());
 		        }
 				
 			}

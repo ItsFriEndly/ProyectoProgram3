@@ -17,7 +17,9 @@ import java.util.UUID;
 import javax.crypto.SecretKeyFactory;
 import javax.crypto.spec.PBEKeySpec;
 
+import ClasesBase.Compra;
 import ClasesBase.Evento;
+import ClasesBase.TipoEntrada;
 import ClasesBase.TipoEvento;
 import ClasesBase.TipoUsuario;
 import ClasesBase.Usuario;
@@ -380,12 +382,115 @@ public class GestorBD {
     
     
     
+    public static void crearTablaCompra() {
+
+        String sql = "CREATE TABLE IF NOT EXISTS Compra ("
+                + "id INTEGER PRIMARY KEY AUTOINCREMENT, "
+                + "usuario_id TEXT NOT NULL, "
+                + "evento_id TEXT NOT NULL, "
+                + "nombre TEXT NOT NULL, "
+                + "tipo_entrada TEXT NOT NULL, "
+                + "cantidad INTEGER NOT NULL, "
+                + "FOREIGN KEY (usuario_id) REFERENCES Usuario(id), "
+                + "FOREIGN KEY (evento_id) REFERENCES Evento(id)"
+                + ")";
+
+        try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
+             Statement stmt = con.createStatement()) {
+
+            stmt.execute(sql);
+
+            System.out.println("Tabla Compra creada correctamente");
+
+        } catch (SQLException e) {
+            System.err.println(e.getMessage());
+        }
+    }
+    
+    
+    
+    public static boolean insertarCompra(String usuarioId, String eventoId,
+            String nombre, String tipoEntrada, int cantidad) {
+
+        String sql = "INSERT INTO Compra "
+                + "(usuario_id, evento_id, nombre, tipo_entrada, cantidad) "
+                + "VALUES (?, ?, ?, ?, ?)";
+
+        try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
+             PreparedStatement stmt = con.prepareStatement(sql)) {
+
+            stmt.setString(1, usuarioId);
+            stmt.setString(2, eventoId);
+            stmt.setString(3, nombre);
+            stmt.setString(4, tipoEntrada);
+            stmt.setInt(5, cantidad);
+
+            int filas = stmt.executeUpdate();
+
+            return filas > 0;
+
+        } catch (SQLException e) {
+            System.err.println("Error al guardar la compra: " + e.getMessage());
+            return false;
+        }
+    }
+    
+    
+    
+    // Guarda las compras de cada usuario
+    public static ArrayList<Compra> obtenerComprasUsuario(String usuarioId) {
+
+		ArrayList<Compra> compras = new ArrayList<Compra>();
+
+		String sql = "SELECT Compra.id, Compra.usuario_id, Compra.evento_id, "
+				+ "Compra.nombre, Compra.tipo_entrada, Compra.cantidad, "
+				+ "Evento.nombre AS nombre_evento, Evento.fecha, "
+				+ "Venue.nombre AS nombre_recinto "
+				+ "FROM Compra "
+				+ "JOIN Evento ON Compra.evento_id = Evento.id "
+				+ "JOIN Venue ON Evento.venue_id = Venue.id "
+				+ "WHERE Compra.usuario_id = ? "
+				+ "ORDER BY Compra.id DESC";
+
+		try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
+				PreparedStatement stmt = con.prepareStatement(sql)) {
+
+			stmt.setString(1, usuarioId);
+
+			try (ResultSet rs = stmt.executeQuery()) {
+
+				while (rs.next()) {
+
+					Compra compra = new Compra(
+							rs.getInt("id"),
+							rs.getString("usuario_id"),
+							rs.getString("evento_id"),
+							rs.getString("nombre_evento"),
+							LocalDate.parse(rs.getString("fecha")),
+							rs.getString("nombre_recinto"),
+							rs.getString("nombre"),
+							TipoEntrada.valueOf(rs.getString("tipo_entrada")),
+							rs.getInt("cantidad")
+					);
+
+					compras.add(compra);
+				}
+			}
+
+		} catch (SQLException e) {
+			System.err.println("Error al obtener compras: " + e.getMessage());
+		}
+
+		return compras;
+	}
+    
     
     
     public static void main(String[] args) {
         crearTablaVenue();
         crearTablaEvento();
         crearTablaUsuario();
+        crearTablaCompra();
   
     }
     

@@ -77,7 +77,7 @@ public class Login extends JFrame{
 			        if (usuario == null) {
 			            JOptionPane.showMessageDialog(null, "Correo o contraseña incorrectos");
 			        } else if (usuario.getTipo() == TipoUsuario.COMPRADOR) {
-			            GUI.inicializar();
+			            GUI.inicializar(usuario);
 			            dispose();
 			        } else if (usuario.getTipo() == TipoUsuario.ADMINISTRADOR) {
 			            new GestionEventos();
