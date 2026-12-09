@@ -484,6 +484,43 @@ public class GestorBD {
 		return compras;
 	}
     
+
+    // Para guardar los datos estadisticos en el administrador
+    public static ArrayList<Object[]> obtenerEstadisticasVentas() {
+
+        ArrayList<Object[]> estadisticas = new ArrayList<Object[]>();
+
+        String sql = "SELECT Evento.nombre, "
+                + "SUM(Compra.cantidad) AS entradas, "
+                + "COUNT(Compra.id) AS compras "
+                + "FROM Compra "
+                + "JOIN Evento ON Compra.evento_id = Evento.id "
+                + "GROUP BY Evento.id, Evento.nombre "
+                + "ORDER BY entradas DESC";
+
+        try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
+             PreparedStatement stmt = con.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+
+            while (rs.next()) {
+
+                Object[] fila = {
+                        rs.getString("nombre"),
+                        rs.getInt("entradas"),
+                        rs.getInt("compras")
+                };
+
+                estadisticas.add(fila);
+            }
+
+        } catch (SQLException e) {
+            System.err.println("Error al obtener estadisticas: " + e.getMessage());
+        }
+
+        return estadisticas;
+    }
+    
+    
     
     
     public static void main(String[] args) {
