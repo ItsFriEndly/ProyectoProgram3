@@ -135,8 +135,6 @@ public class GUI {
 		    }
 		});
 		
-		
-		
 		tablaEventos.addMouseListener(new MouseListener() {
 			
 			@Override
