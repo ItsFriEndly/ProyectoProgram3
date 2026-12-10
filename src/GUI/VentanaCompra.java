@@ -156,10 +156,12 @@ public class VentanaCompra extends JFrame {
 	                // Crear barra de progreso
 	                JProgressBar barraProgreso = new JProgressBar(0, 100);
 	                barraProgreso.setStringPainted(true);
+	                JButton botonCancelarDialogo = new JButton("Cancelar");
 
 	                Object[] contenido = {
 	                        "Procesando compra...",
-	                        barraProgreso
+	                        barraProgreso,
+	                        botonCancelarDialogo
 	                };
 
 	                JOptionPane optionPane = new JOptionPane(
@@ -252,6 +254,17 @@ public class VentanaCompra extends JFrame {
 									}
 								});
 							}
+						}
+					});
+	                
+	                botonCancelarDialogo.addActionListener(new ActionListener() {
+						
+						@Override
+						public void actionPerformed(ActionEvent e) {
+							
+							hilo.interrupt();
+							dialogoCarga.dispose();
+							
 						}
 					});
 

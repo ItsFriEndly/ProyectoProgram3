@@ -74,7 +74,7 @@ public class GUI {
 		JButton botonEventos = new JButton("Eventos");
 		botonEventos.setBackground(Color.WHITE);
 		botonEventos.setForeground(Color.BLACK);
-		JButton botonCuenta = new JButton("Cuenta");
+		JButton botonCuenta = new JButton("Compras");
 		botonCuenta.addActionListener(new ActionListener() {
 
 		    @Override
