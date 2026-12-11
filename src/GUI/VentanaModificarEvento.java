@@ -17,7 +17,9 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JSpinner;
 import javax.swing.JTextField;
+import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingConstants;
 
 import ClasesBase.Evento;
@@ -60,6 +62,11 @@ public class VentanaModificarEvento extends JFrame{
 	        panelDatos.add(new JLabel("Fecha (AAAA-MM-DD):"));
 	        JTextField campoFecha = new JTextField(evento.getFecha().toString());
 	        panelDatos.add(campoFecha);
+	        
+	        // Entradas
+	        panelDatos.add(new JLabel("Numero de entradas:"));
+	        JSpinner spinnerEntradas = new JSpinner(new SpinnerNumberModel(modelo.getEntradas(evento.getId()), 0, 100000, 10));
+			panelDatos.add(spinnerEntradas);
 
 	        // Tipo
 	        panelDatos.add(new JLabel("Tipo:"));
@@ -97,6 +104,7 @@ public class VentanaModificarEvento extends JFrame{
 				public void actionPerformed(ActionEvent e) {
 					 String nombre = campoNombre.getText().trim();
 				        String fecha = campoFecha.getText().trim();
+				        int entradas = (Integer) spinnerEntradas.getValue();
 				        TipoEvento tipo = (TipoEvento) comboTipo.getSelectedItem();
 				        String nombreRecinto = (String) comboRecinto.getSelectedItem();
 
@@ -142,6 +150,7 @@ public class VentanaModificarEvento extends JFrame{
 				                evento.setTipo(tipo);
 				                evento.setVenue(recinto);
 				                modelo.fireTableDataChanged();
+				                modelo.actualizarEntradas(evento.getId(), entradas);
 				                JOptionPane.showMessageDialog(null, "Evento modificado correctamente");
 				                dispose();
 

@@ -1,6 +1,9 @@
 package Datos;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+
 import ClasesBase.Evento;
 import ClasesBase.Venue;
 import ClasesBase.TipoEvento;
@@ -49,5 +52,32 @@ public class DatosPrueba {
 	    
 	    return listaEventos;
 	}
+	
+	// Cargar entradas de prueba
+    public static Map<String, Integer> cargarEntradas() {
+        Map<String, Integer> entradas = new HashMap<>();
 
+        entradas.put("E001", 250);
+        entradas.put("E002", 500);
+        entradas.put("E003", 1200);
+        entradas.put("E004", 300);
+        entradas.put("E005", 450);
+        entradas.put("E006", 150);
+        entradas.put("E007", 200);
+        entradas.put("E008", 100);
+        entradas.put("E009", 350);
+        entradas.put("E010", 2000);
+        entradas.put("E011", 600);
+        entradas.put("E012", 280);
+        entradas.put("E013", 400);
+        entradas.put("E014", 180);
+        entradas.put("E015", 500);
+        entradas.put("E016", 300);
+        entradas.put("E017", 220);
+        entradas.put("E018", 1500);
+        entradas.put("E019", 250);
+        entradas.put("E020", 350);
+
+        return entradas;
+    }
 }

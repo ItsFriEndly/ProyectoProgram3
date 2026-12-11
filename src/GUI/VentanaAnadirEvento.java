@@ -16,7 +16,9 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JSpinner;
 import javax.swing.JTextField;
+import javax.swing.SpinnerNumberModel;
 import javax.swing.SwingConstants;
 
 import ClasesBase.Evento;
@@ -57,6 +59,11 @@ public class VentanaAnadirEvento extends JFrame{
 			panelDatos.add(new JLabel("Fecha (AAAA-MM-DD):"));
 			JTextField campoFecha = new JTextField();
 			panelDatos.add(campoFecha);
+			
+			// Entradas
+			panelDatos.add(new JLabel("Numero de entradas:"));
+			JSpinner spinnerEntradas = new JSpinner(new SpinnerNumberModel(100, 0, 100000, 10));
+			panelDatos.add(spinnerEntradas);
 
 			// Tipo de evento
 			panelDatos.add(new JLabel("Tipo:"));
@@ -87,13 +94,15 @@ public class VentanaAnadirEvento extends JFrame{
 			        String id = campoId.getText();
 			        String nombre = campoNombre.getText();
 			        String fecha = campoFecha.getText();
+			        int entradas = (Integer) spinnerEntradas.getValue();
 			        TipoEvento tipo = (TipoEvento) comboTipo.getSelectedItem();
 			        
-			     // Comprobar que los campos no estén vacíos
-			        if (id.isEmpty() || nombre.isEmpty() || fecha.isEmpty()) {
+			        // Comprobar que los campos no estén vacíos
+			        if (id.isBlank() || nombre.isBlank() || fecha.isBlank()) {
 			            JOptionPane.showMessageDialog(null, "Rellena todos los campos");
 			            return;
 			        }
+			        
 
 			        // Comprobar que el ID no esté repetido
 			        for (Evento ev : eventos) {
@@ -125,14 +134,12 @@ public class VentanaAnadirEvento extends JFrame{
 
 			            Evento nuevoEvento = new Evento(id, nombre, fechaEvento, tipo, recinto);
 
-			            
 			            if (GestorBD.insertarEvento(nuevoEvento)) {
-			                eventos.add(nuevoEvento);
-			                modelo.fireTableDataChanged();
-			                JOptionPane.showMessageDialog(null, "Evento añadido correctamente");
+			                modelo.anadirEvento(nuevoEvento, entradas);
+			                JOptionPane.showMessageDialog(VentanaAnadirEvento.this, "Evento añadido correctamente");
 			                dispose();
 			            } else {
-			                JOptionPane.showMessageDialog(null, "No se ha podido guardar el evento");
+			                JOptionPane.showMessageDialog(VentanaAnadirEvento.this, "No se ha podido guardar el evento");
 			            }
 
 			        } catch (Exception ex) {

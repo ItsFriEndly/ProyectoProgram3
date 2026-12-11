@@ -112,13 +112,14 @@ public class GUI {
 		tituloEventos.setHorizontalAlignment(SwingConstants.CENTER);
 		centerPanel.add(tituloEventos, BorderLayout.NORTH);
 		ArrayList<Evento> listaEventos = GestorBD.obtenerEventos();
-		ModeloTablaEventos modeloTabla = new ModeloTablaEventos(listaEventos);
+		ModeloTablaEventos modeloTabla = new ModeloTablaEventos(listaEventos, DatosPrueba.cargarEntradas());
 		JTable tablaEventos = new JTable(modeloTabla);
 		tablaEventos.getColumnModel().getColumn(0).setPreferredWidth(45);
 		tablaEventos.getColumnModel().getColumn(1).setPreferredWidth(180);
 		tablaEventos.getColumnModel().getColumn(2).setPreferredWidth(90);
 		tablaEventos.getColumnModel().getColumn(3).setPreferredWidth(90);
 		tablaEventos.getColumnModel().getColumn(4).setPreferredWidth(150);
+		tablaEventos.getColumnModel().getColumn(5).setPreferredWidth(25);
 
 		tablaEventos.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
 		JScrollPane scrollTabla = new JScrollPane(tablaEventos);
@@ -144,7 +145,7 @@ public class GUI {
 		        }
 		        int filaModelo = tablaEventos.convertRowIndexToModel(fila);
 		        Evento eventoSeleccionado = listaEventos.get(filaModelo);
-		        new VentanaCompra(eventoSeleccionado, usuario);
+		        new VentanaCompra(eventoSeleccionado, usuario, modeloTabla);
 		    }
 		});
 		

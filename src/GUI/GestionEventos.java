@@ -56,7 +56,7 @@ public class GestionEventos extends JFrame{
         ArrayList<Evento> eventos = GestorBD.obtenerEventos();
 
         // Crear la tabla
-        ModeloTablaEventos modelo = new ModeloTablaEventos(eventos);
+        ModeloTablaEventos modelo = new ModeloTablaEventos(eventos, DatosPrueba.cargarEntradas());
         JTable tablaEventos = new JTable(modelo);
         
         

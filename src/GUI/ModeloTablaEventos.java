@@ -1,6 +1,8 @@
 package GUI;
 
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 
 import javax.swing.table.AbstractTableModel;
 
@@ -10,11 +12,31 @@ public class ModeloTablaEventos extends AbstractTableModel {
 	
 	private static final long serialVersionUID = 1L;
 	private ArrayList<Evento> eventos;
-	private String[] columnas = {"ID", "Nombre", "Fecha", "Tipo", "Venue"};
+	private Map<String, Integer> entradasPorEvento = new HashMap<>();
+	private String[] columnas = {"ID", "Nombre", "Fecha", "Tipo", "Venue", "Entradas"};
 	
 	// Constructor
-	public ModeloTablaEventos(ArrayList<Evento> eventos) {
+	public ModeloTablaEventos(ArrayList<Evento> eventos, Map<String, Integer> entradasPorEvento) {
 	    this.eventos = eventos;
+	    this.entradasPorEvento = (entradasPorEvento != null) ? entradasPorEvento : new HashMap<>();
+	}
+	
+	// Método para añadir evento junto con su número de entradas
+	public void anadirEvento(Evento evento, int entradas) {
+		eventos.add(evento);
+		entradasPorEvento.put(evento.getId(), entradas);
+		fireTableDataChanged();
+	}
+	
+	// Obtener las entradas de un evento
+	public int getEntradas(String idEvento) {
+	    return entradasPorEvento.getOrDefault(idEvento, 0);
+	}
+
+	// Actualizar el número de entradas
+	public void actualizarEntradas(String idEvento, int nuevasEntradas) {
+	    entradasPorEvento.put(idEvento, nuevasEntradas);
+	    fireTableDataChanged();
 	}
 
 	@Override
@@ -42,6 +64,8 @@ public class ModeloTablaEventos extends AbstractTableModel {
 	        return evento.getTipo();
 	    case 4:
 	        return evento.getVenue().getNombre();
+	    case 5:
+	    	return entradasPorEvento.getOrDefault(evento.getId(), 0);
 	    default:
 	        return null;
 	    }

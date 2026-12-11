@@ -32,7 +32,7 @@ import jdbc.GestorBD;
 
 public class VentanaCompra extends JFrame {
 	
-	 public VentanaCompra(Evento evento, Usuario usuario) {
+	 public VentanaCompra(Evento evento, Usuario usuario, ModeloTablaEventos modelo) {
 
 	        setTitle("GeTicket - Comprar entradas");
 	        setSize(600, 550);
@@ -140,12 +140,21 @@ public class VentanaCompra extends JFrame {
 	                String nombre = campoNombre.getText().trim();
 	                TipoEntrada tipo = (TipoEntrada) comboTipo.getSelectedItem();
 	                int cantidad = (Integer) comboCantidad.getSelectedItem();
+	                int entradasActuales = modelo.getEntradas(evento.getId());
 
 	                // Comprobar el nombre
 	                if (nombre.isEmpty()) {
 	                    JOptionPane.showMessageDialog(
 	                            VentanaCompra.this,
 	                            "Introduce el nombre del comprador");
+	                    return;
+	                }
+	                
+	                // Comprobar que hay entradas suficientes
+	                if (cantidad > entradasActuales) {
+	                    JOptionPane.showMessageDialog(
+	                            VentanaCompra.this,
+	                            "No hay suficientes entradas disponibles (quedan " + entradasActuales + ")");
 	                    return;
 	                }
 
@@ -205,6 +214,7 @@ public class VentanaCompra extends JFrame {
 										tipo.toString(),
 										cantidad
 								);
+								
 
 								SwingUtilities.invokeLater(new Runnable() {
 
@@ -214,6 +224,9 @@ public class VentanaCompra extends JFrame {
 										dialogoCarga.dispose();
 
 										if (guardada) {
+											// Restar el numero de entradas compradas al disponible del modelo de tabla
+											int nuevasEntradas = modelo.getEntradas(evento.getId()) - cantidad;
+										    modelo.actualizarEntradas(evento.getId(), nuevasEntradas);
 
 											JOptionPane.showMessageDialog(
 													VentanaCompra.this,
