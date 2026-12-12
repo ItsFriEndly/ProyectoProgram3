@@ -220,7 +220,7 @@ public class GestorBD {
     public static void cargarEventosPrueba() {
         ArrayList<Evento> eventos = DatosPrueba.cargarEventos();
         for (Evento evento : eventos) {
-        	insertarEvento(evento, 100, 30.0, 50.0, 1000.0);
+        	insertarEvento(evento, 100, 30.0, 50.0, 100.0);
         }
     }
     
