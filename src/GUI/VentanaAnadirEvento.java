@@ -42,8 +42,8 @@ public class VentanaAnadirEvento extends JFrame{
 			add(titulo, BorderLayout.NORTH);
 			
 			// Panel con los datos del evento
-			JPanel panelDatos = new JPanel(new GridLayout(5, 2, 10, 10));
-			panelDatos.setPreferredSize(new Dimension(400, 190));
+			JPanel panelDatos = new JPanel(new GridLayout(0, 2, 10, 10));
+			panelDatos.setPreferredSize(new Dimension(400, 300));
 
 			// ID
 			panelDatos.add(new JLabel("ID: "));
@@ -56,14 +56,34 @@ public class VentanaAnadirEvento extends JFrame{
 			panelDatos.add(campoNombre);
 
 			// Fecha
-			panelDatos.add(new JLabel("Fecha (AAAA-MM-DD):"));
-			JTextField campoFecha = new JTextField();
-			panelDatos.add(campoFecha);
+			panelDatos.add(new JLabel("Fecha del evento:"));
+			JPanel panelFecha = new JPanel(new GridLayout(1, 3, 5, 0));
+			JSpinner spinnerDia = new JSpinner(new SpinnerNumberModel(1, 1, 31, 1));
+			JSpinner spinnerMes = new JSpinner(new SpinnerNumberModel(1, 1, 12, 1));
+			JSpinner spinnerAnio = new JSpinner(new SpinnerNumberModel(2027, 2026, 2100, 1));
+			panelFecha.add(spinnerDia);
+			panelFecha.add(spinnerMes);
+			panelFecha.add(spinnerAnio);
+
+			panelDatos.add(panelFecha);
 			
 			// Entradas
 			panelDatos.add(new JLabel("Numero de entradas:"));
 			JSpinner spinnerEntradas = new JSpinner(new SpinnerNumberModel(100, 0, 100000, 10));
 			panelDatos.add(spinnerEntradas);
+			
+			// Precios de las entradas
+			panelDatos.add(new JLabel("Precio NORMAL (€):"));
+			JSpinner spinnerNormal = new JSpinner(new SpinnerNumberModel(30.0, 0.0, 10000.0, 1.0));
+			panelDatos.add(spinnerNormal);
+
+			panelDatos.add(new JLabel("Precio PREMIUM (€):"));
+			JSpinner spinnerPremium = new JSpinner(new SpinnerNumberModel(50.0, 0.0, 10000.0, 1.0));
+			panelDatos.add(spinnerPremium);
+
+			panelDatos.add(new JLabel("Precio VIP (€):"));
+			JSpinner spinnerVip = new JSpinner(new SpinnerNumberModel(100.0, 0.0, 10000.0, 1.0));
+			panelDatos.add(spinnerVip);
 
 			// Tipo de evento
 			panelDatos.add(new JLabel("Tipo:"));
@@ -93,12 +113,17 @@ public class VentanaAnadirEvento extends JFrame{
 			    public void actionPerformed(ActionEvent e) {
 			        String id = campoId.getText();
 			        String nombre = campoNombre.getText();
-			        String fecha = campoFecha.getText();
+			        int dia = (Integer) spinnerDia.getValue();
+			        int mes = (Integer) spinnerMes.getValue();
+			        int anio = (Integer) spinnerAnio.getValue();
 			        int entradas = (Integer) spinnerEntradas.getValue();
+			        double precioNormal = ((Number) spinnerNormal.getValue()).doubleValue();
+			        double precioPremium = ((Number) spinnerPremium.getValue()).doubleValue();
+			        double precioVip = ((Number) spinnerVip.getValue()).doubleValue();
 			        TipoEvento tipo = (TipoEvento) comboTipo.getSelectedItem();
 			        
 			        // Comprobar que los campos no estén vacíos
-			        if (id.isBlank() || nombre.isBlank() || fecha.isBlank()) {
+			        if (id.isBlank() || nombre.isBlank()) {
 			            JOptionPane.showMessageDialog(null, "Rellena todos los campos");
 			            return;
 			        }
@@ -130,11 +155,9 @@ public class VentanaAnadirEvento extends JFrame{
 
 			        // Crear y guardar el evento
 			        try {
-			            LocalDate fechaEvento = LocalDate.parse(fecha);
-
+			        	LocalDate fechaEvento = LocalDate.of(anio, mes, dia);
 			            Evento nuevoEvento = new Evento(id, nombre, fechaEvento, tipo, recinto);
-
-			            if (GestorBD.insertarEvento(nuevoEvento)) {
+			            if (GestorBD.insertarEvento(nuevoEvento, entradas, precioNormal, precioPremium, precioVip)) {
 			                modelo.anadirEvento(nuevoEvento, entradas);
 			                JOptionPane.showMessageDialog(VentanaAnadirEvento.this, "Evento añadido correctamente");
 			                dispose();
@@ -142,8 +165,8 @@ public class VentanaAnadirEvento extends JFrame{
 			                JOptionPane.showMessageDialog(VentanaAnadirEvento.this, "No se ha podido guardar el evento");
 			            }
 
-			        } catch (Exception ex) {
-			            JOptionPane.showMessageDialog(null, "La fecha debe tener el formato AAAA-MM-DD");
+			        } catch (java.time.DateTimeException ex) {
+			            JOptionPane.showMessageDialog(VentanaAnadirEvento.this, "La fecha seleccionada no es valida");
 			        }
 
 			    }

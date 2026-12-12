@@ -71,13 +71,15 @@ public class VentanaCompra extends JFrame {
 	        panelInfo.add(new JLabel(evento.getVenue().getNombre()));
 
 	        JPanel contenedorInfo = new JPanel(new GridBagLayout());
-	        panelInfo.setPreferredSize(new Dimension(490, 180));
+	        panelInfo.setPreferredSize(new Dimension(490, 210));
 	        contenedorInfo.add(panelInfo);
 
 	        panelCentral.add(contenedorInfo);
 
 	        // DATOS DE LA COMPRA
-	        JPanel panelDatos = new JPanel(new GridLayout(3, 2, 10, 15));
+	        // Obtener los precios guardados en SQLite
+	        double[] datos = GestorBD.obtenerDatosEntradas(evento.getId());
+	        JPanel panelDatos = new JPanel(new GridLayout(5, 2, 10, 15));
 	        panelDatos.setBorder(BorderFactory.createTitledBorder("DATOS DE LA COMPRA"));
 	        panelDatos.setPreferredSize(new Dimension(490, 165));
 
@@ -105,6 +107,64 @@ public class VentanaCompra extends JFrame {
 	        }
 
 	        panelDatos.add(comboCantidad);
+	        
+	     // Precio de una entrada
+	        panelDatos.add(new JLabel("Precio por entrada:"));
+	        JLabel etiquetaPrecio = new JLabel();
+	        panelDatos.add(etiquetaPrecio);
+
+	        // Importe total
+	        panelDatos.add(new JLabel("Importe total:"));
+	        JLabel etiquetaTotal = new JLabel();
+	        panelDatos.add(etiquetaTotal);
+	        
+	        
+	        // Actualizar el precio según el tipo y la cantidad
+	        Runnable actualizarPrecio = new Runnable() {
+
+	            @Override
+	            public void run() {
+
+	                TipoEntrada tipo = (TipoEntrada) comboTipo.getSelectedItem();
+	                int cantidad = (Integer) comboCantidad.getSelectedItem();
+
+	                double precio = 0;
+
+	                if (tipo == TipoEntrada.NORMAL) {
+	                    precio = datos[1];
+	                } else if (tipo == TipoEntrada.PREMIUM) {
+	                    precio = datos[2];
+	                } else if (tipo == TipoEntrada.VIP) {
+	                    precio = datos[3];
+	                }
+
+	                double total = precio * cantidad;
+
+	                etiquetaPrecio.setText(String.format("%.2f €", precio));
+	                etiquetaTotal.setText(String.format("%.2f €", total));
+	            }
+	        };
+
+	        // Cambiar el precio cuando se seleccione otro tipo de entrada
+	        comboTipo.addActionListener(new ActionListener() {
+
+	            @Override
+	            public void actionPerformed(ActionEvent e) {
+	                actualizarPrecio.run();
+	            }
+	        });
+
+	        // Cambiar el total cuando se modifique la cantidad
+	        comboCantidad.addActionListener(new ActionListener() {
+
+	            @Override
+	            public void actionPerformed(ActionEvent e) {
+	                actualizarPrecio.run();
+	            }
+	        });
+
+	        // Mostrar el precio inicial
+	        actualizarPrecio.run();
 
 	        JPanel contenedorDatos = new JPanel(new GridBagLayout());
 	        contenedorDatos.add(panelDatos);
@@ -140,7 +200,19 @@ public class VentanaCompra extends JFrame {
 	                String nombre = campoNombre.getText().trim();
 	                TipoEntrada tipo = (TipoEntrada) comboTipo.getSelectedItem();
 	                int cantidad = (Integer) comboCantidad.getSelectedItem();
-	                int entradasActuales = modelo.getEntradas(evento.getId());
+	                int entradasActuales = GestorBD.obtenerEntradasEventos().getOrDefault(evento.getId(), 0);;
+	                // Calcular el precio de las entradas seleccionadas
+	                double precio = 0;
+
+	                if (tipo == TipoEntrada.NORMAL) {
+	                    precio = datos[1];
+	                } else if (tipo == TipoEntrada.PREMIUM) {
+	                    precio = datos[2];
+	                } else if (tipo == TipoEntrada.VIP) {
+	                    precio = datos[3];
+	                }
+
+	                double importeTotal = precio * cantidad;
 
 	                // Comprobar el nombre
 	                if (nombre.isEmpty()) {
@@ -212,7 +284,8 @@ public class VentanaCompra extends JFrame {
 										evento.getId(),
 										nombre,
 										tipo.toString(),
-										cantidad
+										cantidad,
+										importeTotal
 								);
 								
 
@@ -224,9 +297,9 @@ public class VentanaCompra extends JFrame {
 										dialogoCarga.dispose();
 
 										if (guardada) {
-											// Restar el numero de entradas compradas al disponible del modelo de tabla
-											int nuevasEntradas = modelo.getEntradas(evento.getId()) - cantidad;
-										    modelo.actualizarEntradas(evento.getId(), nuevasEntradas);
+											// Consultar las entradas disponibles actualizadas desde SQLite
+											int nuevasEntradas = GestorBD.obtenerEntradasEventos().getOrDefault(evento.getId(), 0);
+											modelo.actualizarEntradas(evento.getId(), nuevasEntradas);
 
 											JOptionPane.showMessageDialog(
 													VentanaCompra.this,
@@ -234,7 +307,8 @@ public class VentanaCompra extends JFrame {
 													+ "Evento: " + evento.getNombre() + "\n"
 													+ "Nombre: " + nombre + "\n"
 													+ "Tipo de entrada: " + tipo + "\n"
-													+ "Cantidad: " + cantidad
+													+ "Cantidad: " + cantidad + "\n"
+													+ "Importe total: " + String.format("%.2f €", importeTotal)
 											);
 
 											dispose();
@@ -243,7 +317,7 @@ public class VentanaCompra extends JFrame {
 
 											JOptionPane.showMessageDialog(
 													VentanaCompra.this,
-													"No se ha podido guardar la compra"
+													"No se ha podido guardar la compra" + "Comprueba que quedan suficientes entradas disponibles."
 											);
 
 											botonConfirmar.setEnabled(true);

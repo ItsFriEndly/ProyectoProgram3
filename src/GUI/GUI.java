@@ -34,6 +34,7 @@ import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.SwingUtilities;
 import javax.swing.border.EmptyBorder;
+import javax.swing.table.DefaultTableCellRenderer;
 import javax.swing.table.DefaultTableModel;
 
 import ClasesBase.Evento;
@@ -112,14 +113,71 @@ public class GUI {
 		tituloEventos.setHorizontalAlignment(SwingConstants.CENTER);
 		centerPanel.add(tituloEventos, BorderLayout.NORTH);
 		ArrayList<Evento> listaEventos = GestorBD.obtenerEventos();
-		ModeloTablaEventos modeloTabla = new ModeloTablaEventos(listaEventos, DatosPrueba.cargarEntradas());
+		ModeloTablaEventos modeloTabla = new ModeloTablaEventos(listaEventos, GestorBD.obtenerEntradasEventos());
 		JTable tablaEventos = new JTable(modeloTabla);
-		tablaEventos.getColumnModel().getColumn(0).setPreferredWidth(45);
-		tablaEventos.getColumnModel().getColumn(1).setPreferredWidth(180);
-		tablaEventos.getColumnModel().getColumn(2).setPreferredWidth(90);
-		tablaEventos.getColumnModel().getColumn(3).setPreferredWidth(90);
+		// Mejorar el tamaño de las columnas
+		tablaEventos.setAutoResizeMode(JTable.AUTO_RESIZE_OFF);
+		tablaEventos.setRowHeight(28);
+		tablaEventos.getColumnModel().getColumn(0).setPreferredWidth(65);
+		tablaEventos.getColumnModel().getColumn(1).setPreferredWidth(240);
+		tablaEventos.getColumnModel().getColumn(2).setPreferredWidth(100);
+		tablaEventos.getColumnModel().getColumn(3).setPreferredWidth(115);
 		tablaEventos.getColumnModel().getColumn(4).setPreferredWidth(150);
-		tablaEventos.getColumnModel().getColumn(5).setPreferredWidth(25);
+		tablaEventos.getColumnModel().getColumn(5).setPreferredWidth(100);
+		
+		
+		// Render en la tabla comprador´
+		DefaultTableCellRenderer rendererEventos = new DefaultTableCellRenderer() {
+
+			@Override
+			public Component getTableCellRendererComponent(JTable tabla, Object valor, boolean seleccionado, boolean foco, int fila, int columna) {
+
+				super.getTableCellRendererComponent(
+						tabla, valor, seleccionado, foco, fila, columna);
+
+				// Obtener las entradas disponibles de la fila
+				int filaModelo = tabla.convertRowIndexToModel(fila);
+				int entradas = (Integer) tabla.getModel().getValueAt(filaModelo, 5);
+
+				// Cambiar el color de toda la fila
+				if (entradas <= 0) {
+
+					setBackground(new Color(160, 45, 45));
+					setForeground(Color.WHITE);
+
+				} else if (entradas <= 10) {
+
+					setBackground(new Color(230, 160, 50));
+					setForeground(Color.BLACK);
+
+				} else {
+
+					setBackground(new Color(45, 125, 75));
+					setForeground(Color.WHITE);
+				}
+
+				// Mantener visible la fila seleccionada
+				if (seleccionado) {
+					setBackground(tabla.getSelectionBackground());
+					setForeground(tabla.getSelectionForeground());
+				}
+
+				// Mostrar AGOTADO cuando no quedan entradas
+				if (columna == 5 && entradas <= 0) {
+					setText("AGOTADO");
+				}
+
+				return this;
+			}
+		};
+
+		// Aplicar el renderer a todas las columnas
+		for (int i = 0; i < tablaEventos.getColumnCount(); i++) {
+			tablaEventos.getColumnModel().getColumn(i).setCellRenderer(rendererEventos);
+		}
+		
+		
+		
 
 		tablaEventos.setAutoResizeMode(JTable.AUTO_RESIZE_ALL_COLUMNS);
 		JScrollPane scrollTabla = new JScrollPane(tablaEventos);

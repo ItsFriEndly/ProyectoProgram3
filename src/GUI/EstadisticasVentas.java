@@ -26,6 +26,7 @@ public class EstadisticasVentas extends JFrame{
 	private JLabel valorEntradas;
     private JLabel valorCompras;
     private JLabel valorEvento;
+    private JLabel valorRecaudacion;
     private DefaultTableModel modelo;
 
     public EstadisticasVentas() {
@@ -70,19 +71,19 @@ public class EstadisticasVentas extends JFrame{
         panelPrincipal.add(panelCentral, BorderLayout.CENTER);
 
         // TARJETAS
-        JPanel panelTarjetas = new JPanel(new GridLayout(1, 3, 15, 0));
+        JPanel panelTarjetas = new JPanel(new GridLayout(1, 4, 15, 0));
         panelTarjetas.setBackground(fondo);
         panelTarjetas.setPreferredSize(new Dimension(0, 130));
 
         valorEntradas = new JLabel("0");
         valorCompras = new JLabel("0");
         valorEvento = new JLabel("Sin ventas");
+        valorRecaudacion = new JLabel("0,00 €");
 
         panelTarjetas.add(crearTarjeta("ENTRADAS VENDIDAS", valorEntradas, azul));
-
         panelTarjetas.add(crearTarjeta("COMPRAS REALIZADAS", valorCompras, verde));
-
-        panelTarjetas.add(crearTarjeta("EVENTO MAS VENDIDO", valorEvento, morado));
+        panelTarjetas.add(crearTarjeta("EVENTO MAS VENDIDO", valorEvento, morado));  
+        panelTarjetas.add(crearTarjeta("RECAUDACION TOTAL", valorRecaudacion, new Color(85, 65, 45)));
 
         panelCentral.add(panelTarjetas, BorderLayout.NORTH);
 
@@ -100,7 +101,7 @@ public class EstadisticasVentas extends JFrame{
 
         String[] columnas = {
                 "Posicion", "Evento",
-                "Entradas vendidas", "Compras realizadas"
+                "Entradas vendidas", "Compras realizadas", "Ingresos (€)"
         };
 
         modelo = new DefaultTableModel(columnas, 0) {
@@ -163,6 +164,7 @@ public class EstadisticasVentas extends JFrame{
         tabla.getColumnModel().getColumn(1).setPreferredWidth(320);
         tabla.getColumnModel().getColumn(2).setPreferredWidth(145);
         tabla.getColumnModel().getColumn(3).setPreferredWidth(145);
+        tabla.getColumnModel().getColumn(4).setPreferredWidth(130);
 
         JScrollPane scroll = new JScrollPane(tabla);
         scroll.getViewport().setBackground(new Color(28, 41, 59));
@@ -222,6 +224,7 @@ public class EstadisticasVentas extends JFrame{
 
         int totalEntradas = 0;
         int totalCompras = 0;
+        double totalRecaudacion = 0;
 
         for (int i = 0; i < estadisticas.size(); i++) {
 
@@ -230,20 +233,24 @@ public class EstadisticasVentas extends JFrame{
             String evento = (String) datos[0];
             int entradas = (Integer) datos[1];
             int compras = (Integer) datos[2];
+            double recaudacion = (Double) datos[3];
 
             totalEntradas += entradas;
             totalCompras += compras;
+            totalRecaudacion += recaudacion;
 
             modelo.addRow(new Object[] {
                     i + 1,
                     evento,
                     entradas,
-                    compras
+                    compras,
+                    String.format("%.2f €", recaudacion)
             });
         }
 
         valorEntradas.setText("" + totalEntradas);
         valorCompras.setText("" + totalCompras);
+        valorRecaudacion.setText(String.format("%.2f €", totalRecaudacion));
 
         if (estadisticas.size() > 0) {
 

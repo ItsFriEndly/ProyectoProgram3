@@ -12,6 +12,8 @@ import java.sql.Statement;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Base64;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.UUID;
 
 import javax.crypto.SecretKeyFactory;
@@ -61,6 +63,10 @@ public class GestorBD {
                 + "fecha TEXT NOT NULL, "
                 + "tipo TEXT NOT NULL, "
                 + "venue_id TEXT NOT NULL, "
+                + "entradas_totales INTEGER NOT NULL DEFAULT 0, "
+                + "precio_normal REAL NOT NULL DEFAULT 0, "
+                + "precio_premium REAL NOT NULL DEFAULT 0, "
+                + "precio_vip REAL NOT NULL DEFAULT 0, "
                 + "FOREIGN KEY (venue_id) REFERENCES Venue(id)"
                 + ")";
 
@@ -72,6 +78,48 @@ public class GestorBD {
             System.err.println(e.getMessage());
         }
     }
+    
+    
+    // Añadir las columnas de entradas y precios a la BD existente
+    public static void actualizarTablaEvento() {
+
+        String[] columnas = {
+            "entradas_totales INTEGER NOT NULL DEFAULT 0",
+            "precio_normal REAL NOT NULL DEFAULT 0",
+            "precio_premium REAL NOT NULL DEFAULT 0",
+            "precio_vip REAL NOT NULL DEFAULT 0"
+        };
+
+        try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
+             Statement stmt = con.createStatement()) {
+
+            for (String columna : columnas) {
+
+                String nombre = columna.split(" ")[0];
+                boolean existe = false;
+
+                // Comprobar si la columna ya existe
+                try (ResultSet rs = stmt.executeQuery("PRAGMA table_info(Evento)")) {
+
+                    while (rs.next()) {
+                        if (rs.getString("name").equals(nombre)) {
+                            existe = true;
+                        }
+                    }
+                }
+
+                // Añadir la columna si no existe
+                if (!existe) {
+                    stmt.executeUpdate("ALTER TABLE Evento ADD COLUMN " + columna);
+                    System.out.println("Columna añadida: " + nombre);
+                }
+            }
+
+        } catch (SQLException e) {
+            System.err.println("Error al actualizar Evento: " + e.getMessage());
+        }
+    }
+    
     
     
     // Crear tabla usuario
@@ -119,9 +167,12 @@ public class GestorBD {
     
     
     // Insertamos eventos en la tabla
-    public static boolean insertarEvento(Evento evento) {
+    public static boolean insertarEvento(Evento evento, int entradas, double precioNormal, double precioPremium, double precioVip) {
 
-        String sql = "INSERT INTO Evento (id, nombre, fecha, tipo, venue_id) VALUES (?, ?, ?, ?, ?)";
+        String sql = "INSERT INTO Evento "
+                + "(id, nombre, fecha, tipo, venue_id, entradas_totales, "
+                + "precio_normal, precio_premium, precio_vip) "
+                + "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)";
 
         try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
              PreparedStatement pstmt = con.prepareStatement(sql)) {
@@ -130,6 +181,10 @@ public class GestorBD {
             pstmt.setString(3, evento.getFecha().toString());
             pstmt.setString(4, evento.getTipo().name());
             pstmt.setString(5, evento.getVenue().getId());
+            pstmt.setInt(6, entradas);
+            pstmt.setDouble(7, precioNormal);
+            pstmt.setDouble(8, precioPremium);
+            pstmt.setDouble(9, precioVip);
             pstmt.executeUpdate();
             System.out.println("Evento insertado correctamente");
             return true;
@@ -165,7 +220,7 @@ public class GestorBD {
     public static void cargarEventosPrueba() {
         ArrayList<Evento> eventos = DatosPrueba.cargarEventos();
         for (Evento evento : eventos) {
-            insertarEvento(evento);
+        	insertarEvento(evento, 100, 30.0, 50.0, 1000.0);
         }
     }
     
@@ -207,6 +262,72 @@ public class GestorBD {
 
         return eventos;
     }
+    
+    
+    
+    // Obtener las entradas disponibles de cada evento desde SQLite
+    public static Map<String, Integer> obtenerEntradasEventos() {
+
+        Map<String, Integer> entradas = new HashMap<>();
+
+        String sql = "SELECT e.id, "
+                + "e.entradas_totales - COALESCE(SUM(c.cantidad), 0) AS disponibles "
+                + "FROM Evento e "
+                + "LEFT JOIN Compra c ON e.id = c.evento_id "
+                + "GROUP BY e.id, e.entradas_totales";
+
+        try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
+             PreparedStatement stmt = con.prepareStatement(sql);
+             ResultSet rs = stmt.executeQuery()) {
+
+            while (rs.next()) {
+                entradas.put(
+                        rs.getString("id"),
+                        rs.getInt("disponibles")
+                );
+            }
+
+        } catch (SQLException e) {
+            System.err.println("Error al obtener entradas: " + e.getMessage());
+        }
+
+        return entradas;
+    }
+    
+    
+    
+    // Obtener las entradas totales y los precios de un evento
+    public static double[] obtenerDatosEntradas(String idEvento) {
+
+        double[] datos = new double[4];
+
+        String sql = "SELECT entradas_totales, precio_normal, "
+                + "precio_premium, precio_vip "
+                + "FROM Evento WHERE id = ?";
+
+        try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
+             PreparedStatement stmt = con.prepareStatement(sql)) {
+
+            stmt.setString(1, idEvento);
+
+            try (ResultSet rs = stmt.executeQuery()) {
+
+                if (rs.next()) {
+                    datos[0] = rs.getInt("entradas_totales");
+                    datos[1] = rs.getDouble("precio_normal");
+                    datos[2] = rs.getDouble("precio_premium");
+                    datos[3] = rs.getDouble("precio_vip");
+                }
+            }
+
+        } catch (SQLException e) {
+            System.err.println("Error al obtener datos de entradas: " + e.getMessage());
+        }
+
+        return datos;
+    }
+    
+    
     
     // Obtener recintos
     public static ArrayList<Venue> obtenerVenues() {
@@ -250,16 +371,27 @@ public class GestorBD {
     
     
     // Modificar eventos
-    public static boolean modificarEvento(Evento evento) {
+    public static boolean modificarEvento(Evento evento, int entradas, double precioNormal, double precioPremium, double precioVip) {
 
-        String sql = "UPDATE Evento SET nombre = ?, fecha = ?, tipo = ?, venue_id = ? WHERE id = ?";
+    	String sql = "UPDATE Evento SET nombre = ?, fecha = ?, tipo = ?, "
+    	        + "venue_id = ?, entradas_totales = ?, "
+    	        + "precio_normal = ?, precio_premium = ?, precio_vip = ? "
+    	        + "WHERE id = ? "
+    	        + "AND ? >= (SELECT COALESCE(SUM(cantidad), 0) "
+    	        + "FROM Compra WHERE evento_id = Evento.id)";
+    	
         try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
              PreparedStatement pstmt = con.prepareStatement(sql)) {
             pstmt.setString(1, evento.getNombre());
             pstmt.setString(2, evento.getFecha().toString());
             pstmt.setString(3, evento.getTipo().name());
             pstmt.setString(4, evento.getVenue().getId());
-            pstmt.setString(5, evento.getId());
+            pstmt.setInt(5, entradas);
+            pstmt.setDouble(6, precioNormal);
+            pstmt.setDouble(7, precioPremium);
+            pstmt.setDouble(8, precioVip);
+            pstmt.setString(9, evento.getId());
+            pstmt.setInt(10, entradas);
             int filas = pstmt.executeUpdate();
             return filas > 0;
 
@@ -391,6 +523,7 @@ public class GestorBD {
                 + "nombre TEXT NOT NULL, "
                 + "tipo_entrada TEXT NOT NULL, "
                 + "cantidad INTEGER NOT NULL, "
+                + "importe_total REAL NOT NULL DEFAULT 0, "
                 + "FOREIGN KEY (usuario_id) REFERENCES Usuario(id), "
                 + "FOREIGN KEY (evento_id) REFERENCES Evento(id)"
                 + ")";
@@ -409,12 +542,49 @@ public class GestorBD {
     
     
     
-    public static boolean insertarCompra(String usuarioId, String eventoId,
-            String nombre, String tipoEntrada, int cantidad) {
+    // Añadir el importe total a la tabla Compra existente
+    public static void actualizarTablaCompra() {
+
+        try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
+             Statement stmt = con.createStatement()) {
+
+            boolean existe = false;
+
+            try (ResultSet rs = stmt.executeQuery("PRAGMA table_info(Compra)")) {
+
+                while (rs.next()) {
+                    if (rs.getString("name").equals("importe_total")) {
+                        existe = true;
+                    }
+                }
+            }
+
+            if (!existe) {
+                stmt.executeUpdate("ALTER TABLE Compra "
+                        + "ADD COLUMN importe_total REAL NOT NULL DEFAULT 0");
+
+                System.out.println("Columna importe_total añadida correctamente");
+            }
+
+        } catch (SQLException e) {
+            System.err.println("Error al actualizar Compra: " + e.getMessage());
+        }
+    }
+    
+    
+    
+    
+    public static boolean insertarCompra(String usuarioId, String eventoId, String nombre, String tipoEntrada, int cantidad, double importeTotal) {
 
         String sql = "INSERT INTO Compra "
-                + "(usuario_id, evento_id, nombre, tipo_entrada, cantidad) "
-                + "VALUES (?, ?, ?, ?, ?)";
+        		+ "(usuario_id, evento_id, nombre, tipo_entrada, cantidad, importe_total) "
+                + "SELECT ?, ?, ?, ?, ?, ? "
+                + "FROM Evento e "
+                + "WHERE e.id = ? "
+                + "AND ? > 0 "
+                + "AND e.entradas_totales >= ? + "
+                + "(SELECT COALESCE(SUM(c.cantidad), 0) "
+                + "FROM Compra c WHERE c.evento_id = e.id)";
 
         try (Connection con = DriverManager.getConnection(CONNECTION_STRING);
              PreparedStatement stmt = con.prepareStatement(sql)) {
@@ -424,6 +594,10 @@ public class GestorBD {
             stmt.setString(3, nombre);
             stmt.setString(4, tipoEntrada);
             stmt.setInt(5, cantidad);
+            stmt.setDouble(6, importeTotal);
+            stmt.setString(7, eventoId);
+            stmt.setInt(8, cantidad);
+            stmt.setInt(9, cantidad);
 
             int filas = stmt.executeUpdate();
 
@@ -492,7 +666,8 @@ public class GestorBD {
 
         String sql = "SELECT Evento.nombre, "
                 + "SUM(Compra.cantidad) AS entradas, "
-                + "COUNT(Compra.id) AS compras "
+                + "COUNT(Compra.id) AS compras, "
+                + "SUM(Compra.importe_total) AS recaudacion "
                 + "FROM Compra "
                 + "JOIN Evento ON Compra.evento_id = Evento.id "
                 + "GROUP BY Evento.id, Evento.nombre "
@@ -507,7 +682,8 @@ public class GestorBD {
                 Object[] fila = {
                         rs.getString("nombre"),
                         rs.getInt("entradas"),
-                        rs.getInt("compras")
+                        rs.getInt("compras"),
+                        rs.getDouble("recaudacion")
                 };
 
                 estadisticas.add(fila);
@@ -520,15 +696,16 @@ public class GestorBD {
         return estadisticas;
     }
     
-    
+
     
     
     public static void main(String[] args) {
         crearTablaVenue();
         crearTablaEvento();
+        actualizarTablaEvento();
         crearTablaUsuario();
         crearTablaCompra();
-  
+        actualizarTablaCompra();
     }
     
     

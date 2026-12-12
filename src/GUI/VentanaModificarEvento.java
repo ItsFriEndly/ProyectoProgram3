@@ -44,8 +44,8 @@ public class VentanaModificarEvento extends JFrame{
 	        add(titulo, BorderLayout.NORTH);
 	        
 	        // Panel con los datos del evento
-	        JPanel panelDatos = new JPanel(new GridLayout(5, 2, 10, 10));
-	        panelDatos.setPreferredSize(new Dimension(400, 190));
+	        JPanel panelDatos = new JPanel(new GridLayout(0, 2, 10, 10));
+	        panelDatos.setPreferredSize(new Dimension(400, 320));
 
 	        // ID
 	        panelDatos.add(new JLabel("ID:"));
@@ -59,14 +59,38 @@ public class VentanaModificarEvento extends JFrame{
 	        panelDatos.add(campoNombre);
 
 	        // Fecha
-	        panelDatos.add(new JLabel("Fecha (AAAA-MM-DD):"));
-	        JTextField campoFecha = new JTextField(evento.getFecha().toString());
-	        panelDatos.add(campoFecha);
+	        panelDatos.add(new JLabel("Fecha del evento:"));
+	        JPanel panelFecha = new JPanel(new GridLayout(1, 3, 5, 0));
+	        JSpinner spinnerDia = new JSpinner(new SpinnerNumberModel(evento.getFecha().getDayOfMonth(), 1, 31, 1));
+	        JSpinner spinnerMes = new JSpinner(new SpinnerNumberModel(evento.getFecha().getMonthValue(), 1, 12, 1));
+	        JSpinner spinnerAnio = new JSpinner(new SpinnerNumberModel(evento.getFecha().getYear(), 1900, 2100, 1));
+	        panelFecha.add(spinnerDia);
+	        panelFecha.add(spinnerMes);
+	        panelFecha.add(spinnerAnio);
+	        panelDatos.add(panelFecha);
+	        
+	        // Obtener las entradas totales y los precios guardados en SQLite
+	        double[] datos = GestorBD.obtenerDatosEntradas(evento.getId());
 	        
 	        // Entradas
 	        panelDatos.add(new JLabel("Numero de entradas:"));
-	        JSpinner spinnerEntradas = new JSpinner(new SpinnerNumberModel(modelo.getEntradas(evento.getId()), 0, 100000, 10));
+	        JSpinner spinnerEntradas = new JSpinner(new SpinnerNumberModel((int) datos[0], 0, 100000, 10));
 			panelDatos.add(spinnerEntradas);
+			
+			// Precio NORMAL
+			panelDatos.add(new JLabel("Precio NORMAL (€):"));
+			JSpinner spinnerNormal = new JSpinner(new SpinnerNumberModel(datos[1], 0.0, 10000.0, 1.0));
+			panelDatos.add(spinnerNormal);
+
+			// Precio PREMIUM
+			panelDatos.add(new JLabel("Precio PREMIUM (€):"));
+			JSpinner spinnerPremium = new JSpinner(new SpinnerNumberModel(datos[2], 0.0, 10000.0, 1.0));
+			panelDatos.add(spinnerPremium);
+
+			// Precio VIP
+			panelDatos.add(new JLabel("Precio VIP (€):"));
+			JSpinner spinnerVip = new JSpinner(new SpinnerNumberModel(datos[3], 0.0, 10000.0, 1.0));
+			panelDatos.add(spinnerVip);
 
 	        // Tipo
 	        panelDatos.add(new JLabel("Tipo:"));
@@ -103,13 +127,18 @@ public class VentanaModificarEvento extends JFrame{
 				@Override
 				public void actionPerformed(ActionEvent e) {
 					 String nombre = campoNombre.getText().trim();
-				        String fecha = campoFecha.getText().trim();
+				        int dia = (Integer) spinnerDia.getValue();
+				        int mes = (Integer) spinnerMes.getValue();
+				        int anio = (Integer) spinnerAnio.getValue();
 				        int entradas = (Integer) spinnerEntradas.getValue();
+				        double precioNormal = ((Number) spinnerNormal.getValue()).doubleValue();
+				        double precioPremium = ((Number) spinnerPremium.getValue()).doubleValue();
+				        double precioVip = ((Number) spinnerVip.getValue()).doubleValue();
 				        TipoEvento tipo = (TipoEvento) comboTipo.getSelectedItem();
 				        String nombreRecinto = (String) comboRecinto.getSelectedItem();
 
 				        // Comprobar campos vacíos
-				        if (nombre.isEmpty() || fecha.isEmpty()) {
+				        if (nombre.isEmpty()) {
 				            JOptionPane.showMessageDialog(null, "Rellena todos los campos");
 				            return;
 				        }
@@ -130,7 +159,7 @@ public class VentanaModificarEvento extends JFrame{
 				        }
 
 				        try {
-				            LocalDate fechaNueva = LocalDate.parse(fecha);
+				        	LocalDate fechaNueva = LocalDate.of(anio, mes, dia);
 
 				         // Crear un evento con los datos modificados
 				            Evento eventoModificado = new Evento(
@@ -142,7 +171,7 @@ public class VentanaModificarEvento extends JFrame{
 				            );
 
 				            // Guardar los cambios en SQLite
-				            if (GestorBD.modificarEvento(eventoModificado)) {
+				            if (GestorBD.modificarEvento(eventoModificado, entradas, precioNormal, precioPremium, precioVip)) {
 
 				                // Actualizar el evento de la tabla
 				                evento.setNombre(nombre);
@@ -150,7 +179,7 @@ public class VentanaModificarEvento extends JFrame{
 				                evento.setTipo(tipo);
 				                evento.setVenue(recinto);
 				                modelo.fireTableDataChanged();
-				                modelo.actualizarEntradas(evento.getId(), entradas);
+				                modelo.actualizarEntradas(evento.getId(), GestorBD.obtenerEntradasEventos().getOrDefault(evento.getId(), 0));
 				                JOptionPane.showMessageDialog(null, "Evento modificado correctamente");
 				                dispose();
 
@@ -160,8 +189,7 @@ public class VentanaModificarEvento extends JFrame{
 
 				            }
 
-				        } catch (DateTimeParseException ex) {
-				            JOptionPane.showMessageDialog(null, "La fecha debe tener el formato AAAA-MM-DD");
+				        } catch (java.time.DateTimeException ex) {JOptionPane.showMessageDialog(VentanaModificarEvento.this, "La fecha seleccionada no es valida");
 				        }
 				    
 					
